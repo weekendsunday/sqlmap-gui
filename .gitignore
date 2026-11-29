@@ -1,0 +1,5 @@
+__pycache__/
+build/
+dist/
+*.spec
+sqlmap-1.10/
