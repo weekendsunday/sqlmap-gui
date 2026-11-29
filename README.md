@@ -47,6 +47,9 @@ exe 内部原理：GUI 以 `--run-sqlmap <sqlmap.py> <args...>` 启动自身的�
 
 ## 常见问题
 
+**双击后没有 cmd 黑窗口？**
+从 v0.1.1 起 exe 以 Windows 窗口子系统（`--windowed`）打包，不会再附带控制台。内置引擎通过管道把输出回传给 GUI；引擎子进程在启动时会重新接管继承的 stdout/stderr 句柄。
+
 **点击开始没反应 / 日志里报 `No module named ...`**
 打包时漏了 hidden import。用仓库里的 `build.py` 重新打包，不要手写 `pyinstaller` 命令。
 

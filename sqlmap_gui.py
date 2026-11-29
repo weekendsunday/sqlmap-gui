@@ -118,6 +118,35 @@ def sqlmap_launcher(sqlmap_py: str):
     return [python_exe(), "-u", sqlmap_py]
 
 
+def _attach_std_streams():
+    """Windowed PyInstaller builds have sys.stdout/sys.stderr = None.
+
+    The engine child is started with pipes, so the inherited OS handles are
+    still valid; wrap them again so sqlmap output reaches the GUI.
+    """
+    if os.name != "nt" or sys.stdout is not None:
+        return
+    import ctypes
+    import io
+    import msvcrt
+
+    k32 = ctypes.windll.kernel32
+    k32.GetStdHandle.restype = ctypes.c_void_p
+    invalid = ctypes.c_void_p(-1).value
+    for std_id, attr in ((-11, "stdout"), (-12, "stderr")):
+        handle = k32.GetStdHandle(std_id)
+        if not handle or handle == invalid:
+            continue
+        try:
+            fd = msvcrt.open_osfhandle(handle, os.O_WRONLY)
+        except OSError:
+            continue
+        setattr(sys, attr, io.TextIOWrapper(
+            io.FileIO(fd, "wb", closefd=False),
+            encoding="utf-8", errors="replace", line_buffering=True,
+        ))
+
+
 def run_sqlmap(sqlmap_py: str, argv):
     """Engine entry point for the frozen exe: execute sqlmap.py in this process."""
     import runpy
@@ -126,6 +155,9 @@ def run_sqlmap(sqlmap_py: str, argv):
     sys.argv = [str(path)] + list(argv)
     os.chdir(path.parent)
     sys.path.insert(0, str(path.parent))
+    _attach_std_streams()
+    if sys.stdin is None:
+        sys.stdin = open(os.devnull, "r", encoding="utf-8", errors="replace")
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
@@ -648,24 +680,6 @@ def report(text: str):
         pass
 
 
-def hide_console():
-    """Hide the console window when the frozen exe was started by double-click."""
-    if os.name != "nt" or not getattr(sys, "frozen", False):
-        return
-    try:
-        import ctypes
-
-        k32 = ctypes.windll.kernel32
-        hwnd = k32.GetConsoleWindow()
-        if not hwnd:
-            return
-        pids = (ctypes.c_uint * 8)()
-        if k32.GetConsoleProcessList(pids, 8) == 1:
-            ctypes.windll.user32.ShowWindow(hwnd, 0)
-    except Exception:
-        pass
-
-
 def main():
     args = sys.argv[1:]
     if args and args[0] == "--run-sqlmap":
@@ -697,7 +711,6 @@ def main():
             sys.exit(1)
         return
 
-    hide_console()
     root = tk.Tk()
     App(root)
     root.mainloop()
