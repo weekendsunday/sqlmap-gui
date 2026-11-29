@@ -1,0 +1,1 @@
+http://127.0.0.1:9/?id=1 (GET)  # C:\Users\26681\AppData\Local\Temp\toolbuild\sqlmap-1.10\sqlmap.py -u http://127.0.0.1:9/?id=1 --batch --random-agent --level 1 --risk 1 --threads 4 --output-dir C:\Users\26681\AppData\Local\Temp\toolbuild\sqlmap-gui\output\sqlmap

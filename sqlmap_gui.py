@@ -59,6 +59,17 @@ def bundle_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
+def app_dir() -> Path:
+    """Folder that contains the running exe (or this script)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
+def default_output_dir() -> Path:
+    return app_dir() / "output" / "sqlmap"
+
+
 def find_sqlmap() -> str:
     """Locate sqlmap.py: bundled copy first, then next to this script / in Downloads."""
     here = bundle_dir()
@@ -220,6 +231,10 @@ def build_command(sqlmap_py: str, o: dict):
     for arg in o.get("action_args", []):
         cmd.append(arg)
 
+    outdir = (o.get("outdir") or "").strip()
+    if outdir:
+        cmd += ["--output-dir", outdir]
+
     extra = split_args(o.get("extra") or "")
     cmd += extra
     return cmd
@@ -310,6 +325,7 @@ class App:
         self.v_table = tk.StringVar()
         self.v_column = tk.StringVar()
         self.v_extra = tk.StringVar()
+        self.v_outdir = tk.StringVar(value=str(default_output_dir()))
         self.v_preview = tk.StringVar()
         self.v_status = tk.StringVar(value="就绪")
         self.v_elapsed = tk.StringVar(value="00:00")
@@ -343,6 +359,7 @@ class App:
             "table": self.v_table.get(),
             "column": self.v_column.get(),
             "extra": self.v_extra.get(),
+            "outdir": self.v_outdir.get(),
         }
 
     # ---------- ui ----------
@@ -432,6 +449,12 @@ class App:
 
         ttk.Label(act, text="额外参数").grid(row=1, column=0, sticky="w", pady=(6, 0))
         ttk.Entry(act, textvariable=self.v_extra).grid(row=1, column=1, columnspan=7, sticky="ew", pady=(6, 0))
+
+        out_row = ttk.Frame(act)
+        out_row.grid(row=2, column=0, columnspan=8, sticky="ew", pady=(6, 0))
+        ttk.Label(out_row, text="输出目录").pack(side="left")
+        ttk.Entry(out_row, textvariable=self.v_outdir).pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(out_row, text="浏览…", command=self.pick_outdir).pack(side="left")
 
         # 5) command preview + buttons
         mid = ttk.Frame(outer)
@@ -540,8 +563,16 @@ class App:
     def clear_log(self):
         self.log.delete("1.0", "end")
 
+    def pick_outdir(self):
+        path = filedialog.askdirectory(
+            title="选择输出目录",
+            initialdir=self.v_outdir.get().strip() or str(default_output_dir()),
+        )
+        if path:
+            self.v_outdir.set(path)
+
     def open_output_dir(self):
-        out = Path.home() / ".sqlmap" / "output"
+        out = Path(self.v_outdir.get().strip() or default_output_dir())
         if out.is_dir():
             os.startfile(str(out)) if os.name == "nt" else None
         else:
@@ -589,6 +620,14 @@ class App:
         self.log.insert("end", "\n" + "=" * 80 + "\n", "meta")
         self.log.insert("end", "$ " + subprocess.list2cmdline(cmd) + "\n", "cmd")
         self.log.insert("end", "=" * 80 + "\n", "meta")
+
+        outdir = self.v_outdir.get().strip()
+        if outdir:
+            try:
+                Path(outdir).mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                messagebox.showwarning(APP_TITLE, f"无法创建输出目录：{exc}")
+                return
 
         self.btn_start.configure(state="disabled")
         self.btn_stop.configure(state="normal")

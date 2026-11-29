@@ -10,6 +10,7 @@ sqlmap 的轻量图形前端：纯 Python/tkinter 实现，把常用 sqlmap 选�
 - 选项：Level / Risk / 线程 / DBMS / 注入技术 / 随机 UA / `--flush-session` / Tamper / 代理
 - 动作：只检测、`--current-user`、`--current-db`、`--dbs`、`--tables`、`--columns`、`--dump`、`--passwords`、`--is-dba`，配合 `-D/-T/-C`
 - 实时命令预览，可复制；日志流式输出并按 `[INFO]/[WARNING]/[CRITICAL]` 分色
+- 输出目录：默认 `exe 同目录\output\sqlmap`，通过 `--output-dir` 传给 sqlmap；“打开输出目录”跟随该设置
 - 开始 / 停止（杀掉子进程树）/ 清空日志 / 打开 `~/.sqlmap/output`
 - 快捷键：`Ctrl+Enter` 开始，`Esc` 停止；关窗自动结束扫描
 - 始终附加 `--batch`，不会卡在 sqlmap 的交互提问
