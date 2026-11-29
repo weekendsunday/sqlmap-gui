@@ -62,5 +62,5 @@ GUI 已设置 `PYTHONIOENCODING=utf-8` 并按 UTF-8 解码日志。
 
 ## License
 
-- 本仓库的 GUI 代码：MIT
-- 打包产物内置 [sqlmap](https://github.com/sqlmapproject/sqlmap) 1.10（GPL-2.0），因此分发的 exe 按 **GPL-2.0** 授权，`LICENSE` 为 GPL-2.0 原文。
+- 本仓库代码：**GPL-2.0**
+- 打包产物内置 [sqlmap](https://github.com/sqlmapproject/sqlmap) 1.10（GPL-2.0），`LICENSE` 为 GPL-2.0 原文。
